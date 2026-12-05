@@ -713,3 +713,38 @@ startBtn.addEventListener("click", startGame);
 
 drawGame();
 
+
+/* Mobile gameplay optimization */
+
+@media screen and (max-width: 600px) {
+    body {
+        padding: 8px;
+        min-height: 100svh;
+    }
+
+    .game-container {
+        width: 100%;
+        padding: 5px;
+    }
+
+    canvas {
+        width: min(92vw, 500px);
+        height: auto;
+    }
+
+    .game-info {
+        gap: 8px;
+        font-size: 12px;
+    }
+
+    .controls button {
+        min-width: 75px;
+        min-height: 50px;
+    }
+
+    #startBtn {
+        min-height: 48px;
+    }
+}
+
+
