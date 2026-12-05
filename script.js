@@ -98,29 +98,37 @@ function drawBackground() {
 // DRAW ECLIPSE
 // ==========================================
 
-function drawEclipse() {
 
+function drawEclipse() {
     ctx.save();
 
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, 65, 0, Math.PI * 2);
+    const glow = ctx.createRadialGradient(
+        centerX, centerY, 35,
+        centerX, centerY, 100
+    );
 
-    ctx.fillStyle = "#160d37";
-    ctx.shadowColor = "#8c42ff";
-    ctx.shadowBlur = 35;
-
-    ctx.fill();
+    glow.addColorStop(0, "#050510");
+    glow.addColorStop(0.65, "#170c36");
+    glow.addColorStop(1, "#7c3cff");
 
     ctx.beginPath();
     ctx.arc(centerX, centerY, 85, 0, Math.PI * 2);
 
-    ctx.strokeStyle = "#763cff";
-    ctx.lineWidth = 3;
+    ctx.fillStyle = glow;
+    ctx.shadowColor = "#9b55ff";
+    ctx.shadowBlur = 30;
+    ctx.fill();
 
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 95, 0, Math.PI * 2);
+
+    ctx.strokeStyle = "#54dcff";
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.restore();
 }
+
 
 // ==========================================
 // DRAW ORBIT
