@@ -575,3 +575,33 @@ kbd {
     color: white;
     border: 1px solid #7867d9;
 }
+
+.dpad button {
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    transition: transform 0.15s ease,
+                box-shadow 0.15s ease;
+}
+
+.dpad button:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 12px rgba(130, 110, 255, 0.8);
+}
+
+.dpad button:active {
+    transform: scale(0.92);
+    background: #7867d9;
+}
+
+.dpad button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .dpad button {
+        min-width: 48px;
+        min-height: 48px;
+    }
+}
