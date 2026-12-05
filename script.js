@@ -445,9 +445,9 @@ function endGame() {
     saveBestScore();
 
     message.textContent =
-        "GAME OVER! Your score: " + Math.floor(score);
-
-    startBtn.textContent = "PLAY AGAIN";
+    "MISSION FAILED! Final Score: " +
+    Math.floor(score) +
+    " | Try Again!";
 
     drawGame();
 }
