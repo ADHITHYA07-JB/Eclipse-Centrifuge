@@ -1,73 +1,170 @@
 
 // ==========================================
-// ECLIPSE CENTRIFUGE - MAIN GAME
+// ECLIPSE ESCAPE - COMPLETE GAME
 // ==========================================
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const scoreText = document.getElementById("score");
-const levelText = document.getElementById("level");
-const bestText = document.getElementById("best");
-const message = document.getElementById("message");
-const startBtn = document.getElementById("startBtn");
+// HTML ELEMENTS
+const levelText = document.getElementById("levelText");
+const scoreText = document.getElementById("scoreText");
+const coreText = document.getElementById("coreText");
+const livesText = document.getElementById("livesText");
+const timeText = document.getElementById("timeText");
 
-const centerX = 250;
-const centerY = 250;
-const orbitRadius = 175;
+const levelName = document.getElementById("levelName");
+const objectiveText = document.getElementById("objectiveText");
+const statusText = document.getElementById("statusText");
 
-// ==========================================
-// GAME VARIABLES
-// ==========================================
-let playerPulse = 0;
-let playerAngle = -Math.PI / 2;
+const overlay = document.getElementById("overlay");
+const popupIcon = document.getElementById("popupIcon");
+const popupTitle = document.getElementById("popupTitle");
+const popupMessage = document.getElementById("popupMessage");
 
-let asteroids = [];
+const nextBtn = document.getElementById("nextBtn");
+const restartBtn = document.getElementById("restartBtn");
+const soundBtn = document.getElementById("soundBtn");
 
-let score = 0;
+// GAME SETTINGS
+const WIDTH = canvas.width;
+const HEIGHT = canvas.height;
+
 let level = 1;
+let score = 0;
+let coresCollected = 0;
+let lives = 3;
+let timeLeft = 45;
 
 let running = false;
-let gameOver = false;
+let paused = false;
+let gameEnded = false;
 
 let animationId = null;
-let spawnTimer = 0;
 let lastTime = 0;
+let spawnTimer = 0;
+let invulnerableTime = 0;
 
-let moveDirection = 0;
+let soundEnabled = true;
+let audioContext = null;
 
-let isPaused = false;
-
-let best = Number(localStorage.getItem("eclipseBest")) || 0;
-
-bestText.textContent = best;
-
-// ==========================================
-// PLAYER SETTINGS
-// ==========================================
-
+// PLAYER
 const player = {
-    radius: 12,
-    speed: 3.5
+    x: 75,
+    y: HEIGHT / 2,
+    width: 28,
+    height: 28,
+    speed: 240
 };
-// ==========================================
-// BACKGROUND
-// ==========================================
 
-const stars = Array.from({ length: 80 }, () => ({
-    x: Math.random() * 500,
-    y: Math.random() * 500,
+// PORTAL
+const portal = {
+    x: WIDTH - 75,
+    y: HEIGHT / 2,
+    radius: 35
+};
+
+// CORES
+let cores = [];
+
+// ENEMIES
+let enemies = [];
+
+// KEYBOARD AND MOBILE CONTROLS
+const keys = {
+    up: false,
+    down: false,
+    left: false,
+    right: false
+};
+
+// BACKGROUND STARS
+const stars = Array.from({ length: 100 }, () => ({
+    x: Math.random() * WIDTH,
+    y: Math.random() * HEIGHT,
     size: Math.random() * 2 + 0.5,
     alpha: Math.random()
 }));
 
-function drawStars() {
-    stars.forEach(star => {
-        star.alpha += 0.015;
+// ==========================================
+// SOUND
+// ==========================================
 
-        if (star.alpha > 1) {
-            star.alpha = 0.2;
+function playSound(frequency = 440, duration = 0.12) {
+    if (!soundEnabled) return;
+
+    try {
+        audioContext ??= new (
+            window.AudioContext || window.webkitAudioContext
+        )();
+
+        if (audioContext.state === "suspended") {
+            audioContext.resume();
         }
+
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.frequency.value = frequency;
+        oscillator.type = "sine";
+
+        gain.gain.setValueAtTime(0.08, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(
+            0.001,
+            audioContext.currentTime + duration
+        );
+
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + duration);
+    } catch (error) {
+        console.log("Sound is unavailable.");
+    }
+}
+
+soundBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+
+    soundBtn.textContent = soundEnabled
+        ? "🔊 Sound ON"
+        : "🔇 Sound OFF";
+
+    if (soundEnabled) playSound(600);
+});
+
+// ==========================================
+// CREATE ENERGY CORES
+// ==========================================
+
+function createCores() {
+    cores = [
+        { x: 280, y: 100, collected: false },
+        { x: 470, y: 390, collected: false },
+        { x: 650, y: 150, collected: false }
+    ];
+}
+
+// ==========================================
+// BACKGROUND
+// ==========================================
+
+function drawBackground() {
+    const gradient = ctx.createLinearGradient(
+        0, 0, WIDTH, HEIGHT
+    );
+
+    gradient.addColorStop(0, "#080d25");
+    gradient.addColorStop(1, "#160d35");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+    stars.forEach(star => {
+        star.alpha += 0.01;
+
+        if (star.alpha > 1) star.alpha = 0.2;
 
         ctx.globalAlpha = star.alpha;
         ctx.fillStyle = "#ffffff";
@@ -80,597 +177,580 @@ function drawStars() {
     ctx.globalAlpha = 1;
 }
 
-function drawBackground() {
-
-    ctx.fillStyle = "#080d1c";
-    ctx.fillRect(0, 0, 500, 500);
-
-    for (let i = 0; i < 65; i++) {
-
-        let x = (i * 73) % 500;
-        let y = (i * 137) % 500;
-
-        ctx.fillStyle = "#ffffff66";
-        ctx.fillRect(x, y, 2, 2);
-    }
-}
-
-// ==========================================
-// DRAW ECLIPSE
-// ==========================================
-
-
-function drawEclipse() {
-    ctx.save();
-
-    const glow = ctx.createRadialGradient(
-        centerX, centerY, 35,
-        centerX, centerY, 100
-    );
-
-    glow.addColorStop(0, "#050510");
-    glow.addColorStop(0.65, "#170c36");
-    glow.addColorStop(1, "#7c3cff");
-
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, 85, 0, Math.PI * 2);
-
-    ctx.fillStyle = glow;
-    ctx.shadowColor = "#9b55ff";
-    ctx.shadowBlur = 30;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, 95, 0, Math.PI * 2);
-
-    ctx.strokeStyle = "#54dcff";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.restore();
-}
-
-
-// ==========================================
-// DRAW ORBIT
-// ==========================================
-
-function drawOrbit() {
-
-    ctx.beginPath();
-
-    ctx.arc(
-        centerX,
-        centerY,
-        orbitRadius,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.strokeStyle = "#2f5f94";
-    ctx.lineWidth = 2;
-
-    ctx.stroke();
-}
-
 // ==========================================
 // DRAW PLAYER
 // ==========================================
 
 function drawPlayer() {
-
-    let x =
-        centerX + Math.cos(playerAngle) * orbitRadius;
-
-    let y =
-        centerY + Math.sin(playerAngle) * orbitRadius;
+    if (
+        invulnerableTime > 0 &&
+        Math.floor(invulnerableTime * 10) % 2 === 0
+    ) {
+        return;
+    }
 
     ctx.save();
 
-    ctx.translate(x, y);
-    ctx.rotate(playerAngle + Math.PI / 2);
+    ctx.translate(player.x, player.y);
+
+    ctx.shadowColor = "#00eaff";
+    ctx.shadowBlur = 20;
 
     ctx.fillStyle = "#64f7ff";
 
-    ctx.shadowColor = "#00d9ff";
-    ctx.shadowBlur = 20;
-
     ctx.beginPath();
-
-    ctx.moveTo(0, -16);
-    ctx.lineTo(11, 12);
-    ctx.lineTo(0, 7);
-    ctx.lineTo(-11, 12);
-
+    ctx.moveTo(18, 0);
+    ctx.lineTo(-12, -12);
+    ctx.lineTo(-7, 0);
+    ctx.lineTo(-12, 12);
     ctx.closePath();
     ctx.fill();
-    playerPulse += 0.08;
-
-ctx.beginPath();
-ctx.arc(
-    0,
-    0,
-    19 + Math.sin(playerPulse) * 2,
-    0,
-    Math.PI * 2
-);
-
-ctx.strokeStyle = "#64f7ff88";
-ctx.lineWidth = 2;
-ctx.stroke();
 
     ctx.restore();
 }
 
 // ==========================================
-// CREATE ASTEROIDS
+// DRAW ENERGY CORES
 // ==========================================
 
-function createAsteroid() {
+function drawCores() {
+    cores.forEach(core => {
+        if (core.collected) return;
 
-    let angle = Math.random() * Math.PI * 2;
+        ctx.save();
 
-    asteroids.push({
+        ctx.shadowColor = "#00ffcc";
+        ctx.shadowBlur = 20;
 
-        angle: angle,
-
-        radius: 0,
-
-        size: 9 + Math.random() * 7,
-
-        speed: level === 1 ? 65 : 115
-
-    });
-    rotation: 0,
-rotationSpeed: Math.random() * 3 + 1,
-}
-
-// ==========================================
-// UPDATE ASTEROIDS
-// ==========================================
-
-function updateAsteroids(deltaTime) {
-
-    for (let i = asteroids.length - 1; i >= 0; i--) {
-
-        let a = asteroids[i];
-
-        a.radius += a.speed * deltaTime;
-
-        let x =
-            centerX + Math.cos(a.angle) * a.radius;
-
-        let y =
-            centerY + Math.sin(a.angle) * a.radius;
-
-        let playerX =
-            centerX + Math.cos(playerAngle) * orbitRadius;
-
-        let playerY =
-            centerY + Math.sin(playerAngle) * orbitRadius;
-
-        let distance = Math.hypot(
-            playerX - x,
-            playerY - y
-        );
-
-        // Collision detection
-
-        if (distance < a.size + player.radius) {
-
-            endGame();
-            return;
-        }
-
-        // Remove asteroids outside the arena
-
-        if (a.radius > 270) {
-
-            asteroids.splice(i, 1);
-
-        }
-    }
-}
-
-
-function drawAsteroidShape(x, y, size) {
-    ctx.save();
-
-    ctx.translate(x, y);
-    ctx.rotate(Date.now() / 1000);
-
-    ctx.beginPath();
-
-    for (let i = 0; i < 8; i++) {
-        const angle = (Math.PI * 2 * i) / 8;
-        const radius = size * (i % 2 === 0 ? 1 : 0.75);
-
-        const px = Math.cos(angle) * radius;
-        const py = Math.sin(angle) * radius;
-
-        if (i === 0) {
-            ctx.moveTo(px, py);
-        } else {
-            ctx.lineTo(px, py);
-        }
-    }
-
-    ctx.closePath();
-    ctx.fillStyle = "#ff815b";
-    ctx.shadowColor = "#ff4d35";
-    ctx.shadowBlur = 12;
-    ctx.fill();
-
-    ctx.restore();
-}
-
-
-// ==========================================
-// DRAW ASTEROIDS
-// ==========================================
-
-function drawAsteroids() {
-
-    asteroids.forEach(function(a) {
-
-        let x =
-            centerX + Math.cos(a.angle) * a.radius;
-
-        let y =
-            centerY + Math.sin(a.angle) * a.radius;
+        ctx.fillStyle = "#00ffcc";
 
         ctx.beginPath();
+        ctx.arc(core.x, core.y, 11, 0, Math.PI * 2);
+        ctx.fill();
 
+        ctx.restore();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(core.x, core.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+// ==========================================
+// DRAW PORTAL
+// ==========================================
+
+function drawPortal() {
+    const unlocked = coresCollected >= 3;
+
+    ctx.save();
+
+    ctx.shadowColor = unlocked ? "#00ffcc" : "#9b55ff";
+    ctx.shadowBlur = 25;
+
+    ctx.strokeStyle = unlocked ? "#00ffcc" : "#9b55ff";
+    ctx.lineWidth = 5;
+
+    ctx.beginPath();
+    ctx.arc(
+        portal.x,
+        portal.y,
+        portal.radius,
+        0,
+        Math.PI * 2
+    );
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(
+        portal.x,
+        portal.y,
+        portal.radius - 10,
+        0,
+        Math.PI * 2
+    );
+    ctx.stroke();
+
+    ctx.restore();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(
+        unlocked ? "ENTER" : "LOCKED",
+        portal.x,
+        portal.y + 5
+    );
+}
+
+// ==========================================
+// CREATE ENEMIES
+// ==========================================
+
+function createEnemy() {
+    const fromTop = Math.random() < 0.5;
+
+    enemies.push({
+        x: Math.random() * WIDTH,
+        y: fromTop ? -20 : HEIGHT + 20,
+        radius: 13,
+        speed: level === 1 ? 110 : 165
+    });
+}
+
+// ==========================================
+// DRAW ENEMIES
+// ==========================================
+
+function drawEnemies() {
+    enemies.forEach(enemy => {
+        ctx.save();
+
+        ctx.fillStyle = "#ff5364";
+        ctx.shadowColor = "#ff294b";
+        ctx.shadowBlur = 18;
+
+        ctx.beginPath();
         ctx.arc(
-            x,
-            y,
-            a.size,
+            enemy.x,
+            enemy.y,
+            enemy.radius,
             0,
             Math.PI * 2
         );
-
-        ctx.fillStyle = "#ff815b";
-
-        ctx.shadowColor = "#ff4d35";
-        ctx.shadowBlur = 12;
-
         ctx.fill();
 
-        ctx.shadowBlur = 0;
-
+        ctx.restore();
     });
 }
 
 // ==========================================
-// DRAW COMPLETE GAME
+// UPDATE PLAYER
+// ==========================================
+
+function updatePlayer(deltaTime) {
+    let dx = 0;
+    let dy = 0;
+
+    if (keys.left) dx--;
+    if (keys.right) dx++;
+    if (keys.up) dy--;
+    if (keys.down) dy++;
+
+    const length = Math.hypot(dx, dy);
+
+    if (length > 0) {
+        dx /= length;
+        dy /= length;
+    }
+
+    player.x += dx * player.speed * deltaTime;
+    player.y += dy * player.speed * deltaTime;
+
+    // Keep player inside the canvas
+    player.x = Math.max(
+        player.width / 2,
+        Math.min(WIDTH - player.width / 2, player.x)
+    );
+
+    player.y = Math.max(
+        player.height / 2,
+        Math.min(HEIGHT - player.height / 2, player.y)
+    );
+}
+
+// ==========================================
+// COLLECT CORES
+// ==========================================
+
+function collectCores() {
+    cores.forEach(core => {
+        if (core.collected) return;
+
+        const distance = Math.hypot(
+            player.x - core.x,
+            player.y - core.y
+        );
+
+        if (distance < 28) {
+            core.collected = true;
+            coresCollected++;
+            score += 100;
+
+            playSound(800);
+
+            statusText.textContent = "Energy core collected!";
+
+            updateHUD();
+
+            if (coresCollected === 3) {
+                statusText.textContent =
+                    "All cores collected! Reach the portal!";
+            }
+        }
+    });
+}
+
+// ==========================================
+// UPDATE ENEMIES
+// ==========================================
+
+function updateEnemies(deltaTime) {
+    enemies.forEach(enemy => {
+        const dx = player.x - enemy.x;
+        const dy = player.y - enemy.y;
+
+        const distance = Math.hypot(dx, dy) || 1;
+
+        enemy.x += (dx / distance) * enemy.speed * deltaTime;
+        enemy.y += (dy / distance) * enemy.speed * deltaTime;
+    });
+
+    if (invulnerableTime > 0) {
+        invulnerableTime -= deltaTime;
+    }
+
+    if (invulnerableTime <= 0) {
+        for (const enemy of enemies) {
+            const distance = Math.hypot(
+                player.x - enemy.x,
+                player.y - enemy.y
+            );
+
+            if (distance < enemy.radius + 12) {
+                lives--;
+                invulnerableTime = 1.5;
+
+                playSound(180);
+                updateHUD();
+
+                statusText.textContent = "You were hit!";
+
+                if (lives <= 0) {
+                    endGame(false);
+                    return;
+                }
+
+                player.x = 75;
+                player.y = HEIGHT / 2;
+
+                break;
+            }
+        }
+    }
+}
+
+// ==========================================
+// CHECK PORTAL
+// ==========================================
+
+function checkPortal() {
+    const distance = Math.hypot(
+        player.x - portal.x,
+        player.y - portal.y
+    );
+
+    if (distance < portal.radius + 15) {
+        if (coresCollected === 3) {
+            completeLevel();
+        } else {
+            statusText.textContent =
+                "Collect all 3 energy cores first!";
+        }
+    }
+}
+
+// ==========================================
+// UPDATE HUD
+// ==========================================
+
+function updateHUD() {
+    levelText.textContent = level;
+    scoreText.textContent = score;
+    coreText.textContent = coresCollected + " / 3";
+    livesText.textContent = lives;
+    timeText.textContent = Math.ceil(timeLeft);
+}
+
+// ==========================================
+// DRAW GAME
 // ==========================================
 
 function drawGame() {
-
     drawBackground();
-
-    drawOrbit();
-
-    drawEclipse();
-
-    drawAsteroids();
-
+    drawPortal();
+    drawCores();
+    drawEnemies();
     drawPlayer();
 }
-
-// ==========================================
-// LEVEL PROGRESSION
-// ==========================================
-
-
-function updateLevel() {
-    if (score >= 15 && level === 1) {
-        level = 2;
-
-        levelText.textContent = "2";
-
-        message.textContent =
-            "LEVEL 2 UNLOCKED! SURVIVE THE COSMOS!";
-    }
-}
-
-
-// ==========================================
-// UPDATE SCORE
-// ==========================================
-
-function updateScore(deltaTime) {
-
-    score += deltaTime * 2;
-
-   updateScoreDisplay();
-    updateLevel();
-
-    // Mission completion
-
-    if (score >= 35) {
-
-        winGame();
-
-    }
-    
-function updateScoreDisplay() {
-    scoreText.textContent = Math.floor(score);
-
-    scoreText.style.textShadow =
-        "0 0 12px #00d9ff";
-}
-
-}
-
-// ==========================================
-// SAVE BEST SCORE
-// ==========================================
-
-
-function saveBestScore() {
-    const finalScore = Math.floor(score);
-
-    if (finalScore > best) {
-        best = finalScore;
-
-        localStorage.setItem(
-            "eclipseBest",
-            String(best)
-        );
-
-        bestText.textContent = best;
-        message.textContent = "NEW HIGH SCORE!";
-    }
-}
-
 
 // ==========================================
 // GAME OVER
 // ==========================================
 
-function endGame() {
-
-    if (!running) return;
-
+function endGame(won) {
     running = false;
-    gameOver = true;
+    gameEnded = true;
 
     if (animationId !== null) {
-
         cancelAnimationFrame(animationId);
-
         animationId = null;
-
     }
 
-    saveBestScore();
+    if (won) {
+        popupIcon.textContent = "🎉";
+        popupTitle.textContent = "Mission Complete!";
+        popupMessage.textContent =
+            "Congratulations! You completed both levels!";
+        nextBtn.style.display = "none";
+    } else {
+        popupIcon.textContent = "💥";
+        popupTitle.textContent = "Game Over!";
+        popupMessage.textContent =
+            "Your mission has failed. Try again!";
+        nextBtn.style.display = "none";
+    }
 
-    message.textContent =
-    "MISSION FAILED! Final Score: " +
-    Math.floor(score) +
-    " | Try Again!";
-
-    drawGame();
+    overlay.classList.remove("hidden");
 }
 
 // ==========================================
-// LEVEL 2 COMPLETION
+// COMPLETE LEVEL
 // ==========================================
 
-function winGame() {
-
+function completeLevel() {
     if (!running) return;
 
     running = false;
-    gameOver = false;
+    gameEnded = true;
 
     if (animationId !== null) {
-
         cancelAnimationFrame(animationId);
-
         animationId = null;
-
     }
 
-    saveBestScore();
+    playSound(950);
 
-    message.textContent =
-    "MISSION COMPLETED! YOU CONQUERED THE ECLIPSE!";
+    overlay.classList.remove("hidden");
 
-    startBtn.textContent = "PLAY AGAIN";
+    popupIcon.textContent = "🌟";
+    popupTitle.textContent = "Level " + level + " Complete!";
 
-    drawGame();
+    if (level === 1) {
+        popupMessage.textContent =
+            "Great job! Get ready for Level 2.";
+
+        nextBtn.textContent = "Next Level →";
+        nextBtn.style.display = "inline-block";
+    } else {
+        popupMessage.textContent =
+            "Amazing! You escaped the Eclipse!";
+
+        nextBtn.textContent = "Finish Game";
+        nextBtn.style.display = "inline-block";
+    }
 }
-const pauseBtn = document.getElementById("pauseBtn");
 
-pauseBtn.addEventListener("click", () => {
-    isPaused = !isPaused;
+// ==========================================
+// NEXT LEVEL
+// ==========================================
 
-    pauseBtn.textContent = isPaused
-        ? "▶ Resume"
-        : "⏸ Pause";
-
-    document.getElementById("statusText").textContent =
-        isPaused ? "Game Paused" : "Collect the cores!";
+nextBtn.addEventListener("click", () => {
+    if (level === 1 && gameEnded) {
+        level = 2;
+        startLevel();
+    } else if (level === 2 && gameEnded) {
+        endGame(true);
+    }
 });
+
 // ==========================================
-// MAIN GAME LOOP
+// START LEVEL
+// ==========================================
+
+function startLevel() {
+    player.x = 75;
+    player.y = HEIGHT / 2;
+
+    coresCollected = 0;
+    timeLeft = 45;
+
+    enemies = [];
+    spawnTimer = 0;
+    invulnerableTime = 0;
+
+    createCores();
+
+    levelName.textContent =
+        level === 1 ? "Eclipse Training" : "Cosmic Survival";
+
+    objectiveText.textContent =
+        "Collect all 3 energy cores and reach the portal.";
+
+    overlay.classList.add("hidden");
+
+    statusText.textContent =
+        level === 1 ? "Collect the cores!" : "Level 2 - Be careful!";
+
+    levelText.textContent = level;
+
+    running = true;
+    paused = false;
+    gameEnded = false;
+
+    if (typeof pauseBtn !== "undefined" && pauseBtn) {
+        pauseBtn.textContent = "⏸ Pause";
+    }
+
+    updateHUD();
+    drawGame();
+
+    lastTime = 0;
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+// ==========================================
+// RESTART GAME
+// ==========================================
+
+function restartGame() {
+    level = 1;
+    score = 0;
+    lives = 3;
+
+    startLevel();
+}
+
+restartBtn.addEventListener("click", restartGame);
+
+// ==========================================
+// GAME LOOP
 // ==========================================
 
 function gameLoop(timestamp) {
+    if (!running || paused) return;
 
-    if (!running) return;
-
-    let deltaTime = Math.min(
-        (timestamp - lastTime) / 1000,
-        0.05
-    );
+    let deltaTime = lastTime
+        ? Math.min((timestamp - lastTime) / 1000, 0.05)
+        : 0;
 
     lastTime = timestamp;
 
-    // Player movement
-
-    if (moveDirection !== 0) {
-
-        playerAngle +=
-            moveDirection * player.speed * deltaTime;
-
-    }
-
-    // Asteroid generation
+    updatePlayer(deltaTime);
+    collectCores();
 
     spawnTimer += deltaTime;
 
-    let spawnInterval =
-    level === 1 ? 1.2 : 0.5;
+    const spawnInterval = level === 1 ? 1.7 : 1.0;
+
     if (spawnTimer >= spawnInterval) {
-
-        createAsteroid();
-
+        createEnemy();
         spawnTimer = 0;
-
     }
 
-    // Update game
-
-    updateScore(deltaTime);
+    updateEnemies(deltaTime);
 
     if (!running) return;
 
-    updateAsteroids(deltaTime);
+    timeLeft -= deltaTime;
+
+    if (timeLeft <= 0) {
+        timeLeft = 0;
+        updateHUD();
+        endGame(false);
+        return;
+    }
+
+    checkPortal();
 
     if (!running) return;
 
+    updateHUD();
     drawGame();
 
     animationId = requestAnimationFrame(gameLoop);
 }
 
 // ==========================================
-// START / RESTART GAME
+// PAUSE AND RESUME
 // ==========================================
 
-function startGame() {
+const pauseBtn = document.getElementById("pauseBtn");
 
-    if (animationId !== null) {
+if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+        if (!running) return;
 
-        cancelAnimationFrame(animationId);
+        paused = !paused;
 
-        animationId = null;
+        pauseBtn.textContent = paused
+            ? "▶ Resume"
+            : "⏸ Pause";
 
-    }
+        statusText.textContent = paused
+            ? "Game Paused"
+            : "Collect the cores!";
 
-    score = 0;
-
-    level = 1;
-
-    playerAngle = -Math.PI / 2;
-
-    asteroids = [];
-
-    spawnTimer = 0;
-
-    lastTime = 0;
-
-    moveDirection = 0;
-
-    running = true;
-
-    gameOver = false;
-
-    scoreText.textContent = "0";
-
-    levelText.textContent = "1";
-
-    message.textContent =
-        "Survive the cosmic rotation!";
-
-    startBtn.textContent = "RESTART GAME";
-
-    drawGame();
-
-    animationId = requestAnimationFrame(gameLoop);
+        if (!paused) {
+            lastTime = 0;
+            animationId = requestAnimationFrame(gameLoop);
+        }
+    });
 }
 
 // ==========================================
-// KEYBOARD CONTROLS - DESKTOP
+// KEYBOARD CONTROLS
 // ==========================================
 
-document.addEventListener("keydown", function(event) {
+document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
 
     if (
-        ["ArrowLeft", "ArrowRight", " "].includes(event.key)
+        ["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)
     ) {
-
         event.preventDefault();
-
     }
 
-    if (
-        event.key === "ArrowLeft" ||
-        event.key.toLowerCase() === "a"
-    ) {
-
-        moveDirection = -1;
-
-    }
-
-    if (
-        event.key === "ArrowRight" ||
-        event.key.toLowerCase() === "d"
-    ) {
-
-        moveDirection = 1;
-
-    }
-
+    if (key === "w" || key === "arrowup") keys.up = true;
+    if (key === "s" || key === "arrowdown") keys.down = true;
+    if (key === "a" || key === "arrowleft") keys.left = true;
+    if (key === "d" || key === "arrowright") keys.right = true;
 });
 
-// Stop movement when key is released
+document.addEventListener("keyup", event => {
+    const key = event.key.toLowerCase();
 
-document.addEventListener("keyup", function(event) {
-
-    if (
-        event.key === "ArrowLeft" ||
-        event.key === "ArrowRight" ||
-        event.key.toLowerCase() === "a" ||
-        event.key.toLowerCase() === "d"
-    ) {
-
-        moveDirection = 0;
-
-    }
-
+    if (key === "w" || key === "arrowup") keys.up = false;
+    if (key === "s" || key === "arrowdown") keys.down = false;
+    if (key === "a" || key === "arrowleft") keys.left = false;
+    if (key === "d" || key === "arrowright") keys.right = false;
 });
 
-// Stop movement if browser loses focus
-
-window.addEventListener("blur", function() {
-
-    moveDirection = 0;
-
+window.addEventListener("blur", () => {
+    keys.up = false;
+    keys.down = false;
+    keys.left = false;
+    keys.right = false;
 });
 
 // ==========================================
 // MOBILE TOUCH CONTROLS
 // ==========================================
 
-
 function setupTouchButton(id, direction) {
     const button = document.getElementById(id);
 
-    button.addEventListener("pointerdown", function(event) {
-        event.preventDefault();
+    if (!button) return;
 
+    button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        keys[direction] = true;
         button.setPointerCapture(event.pointerId);
-        moveDirection = direction;
     });
 
     function stopMovement() {
-        if (moveDirection === direction) {
-            moveDirection = 0;
-        }
+        keys[direction] = false;
     }
 
     button.addEventListener("pointerup", stopMovement);
@@ -678,86 +758,21 @@ function setupTouchButton(id, direction) {
     button.addEventListener("lostpointercapture", stopMovement);
 }
 
-    button.addEventListener("pointerup", function() {
+setupTouchButton("upBtn", "up");
+setupTouchButton("downBtn", "down");
+setupTouchButton("leftBtn", "left");
+setupTouchButton("rightBtn", "right");
 
-        if (moveDirection === direction) {
+// ==========================================
+// START THE GAME
+// ==========================================
 
-            moveDirection = 0;
+function initializeGame() {
+    createCores();
+    updateHUD();
+    drawGame();
 
-        }
-
-    });
-
-    button.addEventListener("pointerleave", function() {
-
-        if (moveDirection === direction) {
-
-            moveDirection = 0;
-
-        }
-
-    });
-
-    button.addEventListener("pointercancel", function() {
-
-        if (moveDirection === direction) {
-
-            moveDirection = 0;
-
-        }
-
-    });
-
+    startLevel();
 }
 
-setupTouchButton("leftBtn", -1);
-
-setupTouchButton("rightBtn", 1);
-
-// ==========================================
-// START BUTTON
-// ==========================================
-
-startBtn.addEventListener("click", startGame);
-
-// ==========================================
-// INITIAL GAME SCREEN
-// ==========================================
-
-drawGame();
-
-
-/* Mobile gameplay optimization */
-
-@media screen and (max-width: 600px) {
-    body {
-        padding: 8px;
-        min-height: 100svh;
-    }
-
-    .game-container {
-        width: 100%;
-        padding: 5px;
-    }
-
-    canvas {
-        width: min(92vw, 500px);
-        height: auto;
-    }
-
-    .game-info {
-        gap: 8px;
-        font-size: 12px;
-    }
-
-    .controls button {
-        min-width: 75px;
-        min-height: 50px;
-    }
-
-    #startBtn {
-        min-height: 48px;
-    }
-}
-
-
+initializeGame();
