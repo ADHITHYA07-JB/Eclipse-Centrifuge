@@ -36,6 +36,8 @@ let lastTime = 0;
 
 let moveDirection = 0;
 
+let isPaused = false;
+
 let best = Number(localStorage.getItem("eclipseBest")) || 0;
 
 bestText.textContent = best;
@@ -480,7 +482,18 @@ function winGame() {
 
     drawGame();
 }
+const pauseBtn = document.getElementById("pauseBtn");
 
+pauseBtn.addEventListener("click", () => {
+    isPaused = !isPaused;
+
+    pauseBtn.textContent = isPaused
+        ? "▶ Resume"
+        : "⏸ Pause";
+
+    document.getElementById("statusText").textContent =
+        isPaused ? "Game Paused" : "Collect the cores!";
+});
 // ==========================================
 // MAIN GAME LOOP
 // ==========================================
