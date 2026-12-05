@@ -382,8 +382,7 @@ function updateScore(deltaTime) {
 
     score += deltaTime * 2;
 
-    scoreText.textContent = Math.floor(score);
-
+   updateScoreDisplay();
     updateLevel();
 
     // Mission completion
@@ -393,6 +392,14 @@ function updateScore(deltaTime) {
         winGame();
 
     }
+    
+function updateScoreDisplay() {
+    scoreText.textContent = Math.floor(score);
+
+    scoreText.style.textShadow =
+        "0 0 12px #00d9ff";
+}
+
 }
 
 // ==========================================
