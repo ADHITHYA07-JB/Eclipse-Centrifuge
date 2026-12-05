@@ -474,7 +474,7 @@ function winGame() {
     saveBestScore();
 
     message.textContent =
-        "MISSION COMPLETED! You conquered the Eclipse!";
+    "MISSION COMPLETED! YOU CONQUERED THE ECLIPSE!";
 
     startBtn.textContent = "PLAY AGAIN";
 
