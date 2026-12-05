@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Eclipse Escape</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="game-wrapper">
+
+    <!-- HEADER -->
+    <header class="game-header">
+
+        <div>
+            <h1>🌑 Eclipse Escape</h1>
+            <p>Collect the energy cores and reach the portal!</p>
+        </div>
+
+        <button id="soundBtn">🔊 Sound ON</button>
+
+    </header>
+
+
+    <!-- HUD -->
+    <section class="hud">
+
+        <div class="hud-card">
+            <span>LEVEL</span>
+            <strong id="levelText">1</strong>
+        </div>
+
+        <div class="hud-card">
+            <span>SCORE</span>
+            <strong id="scoreText">0</strong>
+        </div>
+
+        <div class="hud-card">
+            <span>CORES</span>
+            <strong id="coreText">0 / 3</strong>
+        </div>
+
+        <div class="hud-card">
+            <span>❤️ LIVES</span>
+            <strong id="livesText">3</strong>
+        </div>
+
+        <div class="hud-card">
+            <span>TIME</span>
+            <strong id="timeText">45</strong>
+        </div>
+
+    </section>
+
+
+    <!-- MISSION -->
+    <section class="mission">
+
+        <div>
+            <span class="small-label">MISSION</span>
+            <h2 id="levelName">Eclipse Training</h2>
+        </div>
+
+        <div class="objective">
+            <span>🎯</span>
+            <p id="objectiveText">
+                Collect all energy cores and reach the portal.
+            </p>
+        </div>
+
+        <div id="statusText" class="status">
+            Collect the cores!
+        </div>
+
+    </section>
+
+
+    <!-- GAME -->
+    <main class="game-area">
+
+        <canvas
+            id="gameCanvas"
+            width="900"
+            height="520">
+        </canvas>
+
+    </main>
+
+
+    <!-- CONTROLS -->
+    <section class="controls">
+
+        <div class="keyboard-info">
+
+            <h3>🎮 Controls</h3>
+
+            <p>
+                <kbd>W</kbd>
+                <kbd>↑</kbd>
+                Move Up
+            </p>
+
+            <p>
+                <kbd>A</kbd>
+                <kbd>←</kbd>
+                Move Left
+            </p>
+
+            <p>
+                <kbd>S</kbd>
+                <kbd>↓</kbd>
+                Move Down
+            </p>
+
+            <p>
+                <kbd>D</kbd>
+                <kbd>→</kbd>
+                Move Right
+            </p>
+
+        </div>
+
+
+        <!-- MOBILE CONTROLLER -->
+        <div class="dpad">
+
+            <button id="upBtn">▲</button>
+
+            <div>
+                <button id="leftBtn">◀</button>
+                <button id="downBtn">▼</button>
+                <button id="rightBtn">▶</button>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- OVERLAY -->
+    <div id="overlay" class="overlay hidden">
+
+        <div class="popup">
+
+            <div id="popupIcon" class="popup-icon">
+                🎉
+            </div>
+
+            <h2 id="popupTitle">
+                Level Complete!
+            </h2>
+
+            <p id="popupMessage">
+                Great job!
+            </p>
+
+            <button id="nextBtn" class="main-btn">
+                Next Level →
+            </button>
+
+            <button id="restartBtn" class="secondary-btn">
+                Restart Game
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
