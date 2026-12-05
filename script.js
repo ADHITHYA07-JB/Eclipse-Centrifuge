@@ -406,23 +406,23 @@ function updateScoreDisplay() {
 // SAVE BEST SCORE
 // ==========================================
 
-function saveBestScore() {
 
-    let finalScore = Math.floor(score);
+function saveBestScore() {
+    const finalScore = Math.floor(score);
 
     if (finalScore > best) {
-
         best = finalScore;
 
         localStorage.setItem(
             "eclipseBest",
-            best
+            String(best)
         );
 
         bestText.textContent = best;
-
+        message.textContent = "NEW HIGH SCORE!";
     }
 }
+
 
 // ==========================================
 // GAME OVER
