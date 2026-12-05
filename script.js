@@ -219,6 +219,8 @@ function createAsteroid() {
         speed: level === 1 ? 65 : 100
 
     });
+    rotation: 0,
+rotationSpeed: Math.random() * 3 + 1,
 }
 
 // ==========================================
@@ -273,6 +275,7 @@ function drawAsteroidShape(x, y, size) {
     ctx.save();
 
     ctx.translate(x, y);
+    ctx.rotate(Date.now() / 1000);
 
     ctx.beginPath();
 
