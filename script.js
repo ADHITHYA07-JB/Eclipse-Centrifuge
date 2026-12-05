@@ -216,7 +216,7 @@ function createAsteroid() {
 
         size: 9 + Math.random() * 7,
 
-        speed: level === 1 ? 65 : 100
+        speed: level === 1 ? 65 : 115
 
     });
     rotation: 0,
@@ -510,8 +510,7 @@ function gameLoop(timestamp) {
     spawnTimer += deltaTime;
 
     let spawnInterval =
-        level === 1 ? 1.2 : 0.65;
-
+    level === 1 ? 1.2 : 0.5;
     if (spawnTimer >= spawnInterval) {
 
         createAsteroid();
