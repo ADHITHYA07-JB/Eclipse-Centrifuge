@@ -603,17 +603,27 @@ window.addEventListener("blur", function() {
 // MOBILE TOUCH CONTROLS
 // ==========================================
 
-function setupTouchButton(id, direction) {
 
+function setupTouchButton(id, direction) {
     const button = document.getElementById(id);
 
     button.addEventListener("pointerdown", function(event) {
-
         event.preventDefault();
 
+        button.setPointerCapture(event.pointerId);
         moveDirection = direction;
-
     });
+
+    function stopMovement() {
+        if (moveDirection === direction) {
+            moveDirection = 0;
+        }
+    }
+
+    button.addEventListener("pointerup", stopMovement);
+    button.addEventListener("pointercancel", stopMovement);
+    button.addEventListener("lostpointercapture", stopMovement);
+}
 
     button.addEventListener("pointerup", function() {
 
