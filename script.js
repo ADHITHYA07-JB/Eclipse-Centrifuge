@@ -268,6 +268,38 @@ function updateAsteroids(deltaTime) {
     }
 }
 
+
+function drawAsteroidShape(x, y, size) {
+    ctx.save();
+
+    ctx.translate(x, y);
+
+    ctx.beginPath();
+
+    for (let i = 0; i < 8; i++) {
+        const angle = (Math.PI * 2 * i) / 8;
+        const radius = size * (i % 2 === 0 ? 1 : 0.75);
+
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+
+        if (i === 0) {
+            ctx.moveTo(px, py);
+        } else {
+            ctx.lineTo(px, py);
+        }
+    }
+
+    ctx.closePath();
+    ctx.fillStyle = "#ff815b";
+    ctx.shadowColor = "#ff4d35";
+    ctx.shadowBlur = 12;
+    ctx.fill();
+
+    ctx.restore();
+}
+
+
 // ==========================================
 // DRAW ASTEROIDS
 // ==========================================
