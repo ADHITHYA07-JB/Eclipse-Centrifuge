@@ -183,6 +183,20 @@ function drawPlayer() {
 
     ctx.closePath();
     ctx.fill();
+    playerPulse += 0.08;
+
+ctx.beginPath();
+ctx.arc(
+    0,
+    0,
+    19 + Math.sin(playerPulse) * 2,
+    0,
+    Math.PI * 2
+);
+
+ctx.strokeStyle = "#64f7ff88";
+ctx.lineWidth = 2;
+ctx.stroke();
 
     ctx.restore();
 }
