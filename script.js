@@ -19,7 +19,7 @@ const orbitRadius = 175;
 // ==========================================
 // GAME VARIABLES
 // ==========================================
-
+let playerPulse = 0;
 let playerAngle = -Math.PI / 2;
 
 let asteroids = [];
@@ -46,9 +46,8 @@ bestText.textContent = best;
 
 const player = {
     radius: 12,
-    speed: 2.8
+    speed: 3.5
 };
-
 // ==========================================
 // BACKGROUND
 // ==========================================
