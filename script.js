@@ -360,19 +360,18 @@ function drawGame() {
 // LEVEL PROGRESSION
 // ==========================================
 
+
 function updateLevel() {
-
     if (score >= 15 && level === 1) {
-
         level = 2;
 
-        levelText.textContent = level;
+        levelText.textContent = "2";
 
         message.textContent =
-            "LEVEL 2! The cosmic danger increases!";
-
+            "LEVEL 2 UNLOCKED! SURVIVE THE COSMOS!";
     }
 }
+
 
 // ==========================================
 // UPDATE SCORE
